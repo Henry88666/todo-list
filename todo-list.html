@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>待办清单 — TodoList</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================================
+       全局变量 & 重置
+    ============================================================ */
+    :root {
+      --bg: #f7f4f0;
+      --card-bg: #ffffff;
+      --primary: #c9635a;
+      --primary-light: #e8958d;
+      --primary-dark: #a84840;
+      --accent: #f2c94c;
+      --text-primary: #2d2d2d;
+      --text-secondary: #8a8a8a;
+      --text-muted: #b8b8b8;
+      --border: #e8e0d8;
+      --success: #6ab071;
+      --success-light: #e8f5e7;
+      --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
+      --shadow-md: 0 8px 24px rgba(0,0,0,0.1);
+      --shadow-lg: 0 16px 48px rgba(0,0,0,0.12);
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-full: 9999px;
+    }
+
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+      background-image:
+        radial-gradient(circle at 20% 80%, rgba(201,99,90,0.05) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(242,201,76,0.05) 0%, transparent 50%);
+    }
+
+    /* ============================================================
+       主容器
+    ============================================================ */
+    .app-container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      animation: fadeInUp 0.6s ease-out;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       头部
+    ============================================================ */
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--primary);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(201,99,90,0.35);
+    }
+
+    .app-icon svg {
+      width: 24px;
+      height: 24px;
+      fill: white;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-icon {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--card-bg);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-icon:hover {
+      background: var(--primary);
+      color: white;
+      transform: scale(1.05);
+    }
+
+    .btn-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .title {
+      font-family: 'Caveat', cursive;
+      font-size: 2.6rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      font-weight: 300;
+    }
+
+    .date-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-bg);
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 400;
+      box-shadow: var(--shadow-sm);
+      margin-top: 4px;
+      width: fit-content;
+    }
+
+    .date-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ============================================================
+       统计卡片
+    ============================================================ */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease;
+      border: 1px solid var(--border);
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .stat-card .stat-num {
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .stat-card .stat-num.primary { color: var(--primary); }
+    .stat-card .stat-num.success { color: var(--success); }
+
+    .stat-card .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      font-weight: 300;
+    }
+
+    .stat-card .stat-icon {
+      font-size: 1.2rem;
+      margin-bottom: 6px;
+    }
+
+    /* ============================================================
+       输入区域
+    ============================================================ */
+    .input-section {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+    }
+
+    .input-wrapper {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .task-input {
+      flex: 1;
+      padding: 14px 18px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      font-family: 'Noto Sans SC', sans-serif;
+      color: var(--text-primary);
+      background: var(--bg);
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    .task-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .task-input:focus {
+      border-color: var(--primary);
+      background: white;
+      box-shadow: 0 0 0 4px rgba(201,99,90,0.1);
+    }
+
+    .task-input.shake {
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .btn-add {
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--primary);
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(201,99,90,0.35);
+    }
+
+    .btn-add:hover {
+      background: var(--primary-dark);
+      transform: scale(1.08);
+      box-shadow: 0 6px 20px rgba(201,99,90,0.45);
+    }
+
+    .btn-add:active {
+      transform: scale(0.95);
+    }
+
+    .btn-add svg {
+      width: 22px;
+      height: 22px;
+      stroke: white;
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 优先级选择 */
+    .priority-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .priority-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+
+    .priority-btn {
+      padding: 5px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-full);
+      font-size: 0.75rem;
+      font-family: 'Noto Sans SC', sans-serif;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .priority-btn:hover,
+    .priority-btn.active-high {
+      border-color: #e57373;
+      color: #e57373;
+      background: rgba(229,115,115,0.08);
+    }
+
+    .priority-btn.active-medium {
+      border-color: var(--accent);
+      color: #d4a800;
+      background: rgba(242,201,76,0.15);
+    }
+
+    .priority-btn.active-low {
+      border-color: var(--success);
+      color: var(--success);
+      background: rgba(106,176,113,0.1);
+    }
+
+    /* ============================================================
+       任务列表
+    ============================================================ */
+    .task-list-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .btn-clear {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      transition: all 0.2s;
+      font-family: 'Noto Sans SC', sans-serif;
+    }
+
+    .btn-clear:hover {
+      color: var(--primary);
+      background: rgba(201,99,90,0.08);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 单个任务项 */
+    .task-item {
+      background: var(--card-bg);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      animation: slideIn 0.35s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .task-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--border);
+      transition: background 0.3s ease;
+    }
+
+    .task-item.priority-high::before { background: #e57373; }
+    .task-item.priority-medium::before { background: var(--accent); }
+    .task-item.priority-low::before { background: var(--success); }
+
+    .task-item:hover {
+      box-shadow: var(--shadow-md);
+      border-color: transparent;
+    }
+
+    .task-item.completed {
+      opacity: 0.6;
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .task-item.removing {
+      animation: slideOut 0.3s ease forwards;
+    }
+
+    @keyframes slideOut {
+      to { opacity: 0; transform: translateX(60px); height: 0; padding: 0; margin: 0; }
+    }
+
+    /* 复选框 */
+    .checkbox-wrapper {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .checkbox-wrapper input[type="checkbox"] {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      z-index: 1;
+    }
+
+    .checkmark {
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+      background: transparent;
+    }
+
+    .checkbox-wrapper input:checked + .checkmark {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    .checkmark svg {
+      width: 12px;
+      height: 12px;
+      stroke: white;
+      stroke-width: 3;
+      fill: none;
+      opacity: 0;
+      transform: scale(0);
+      transition: all 0.2s ease;
+    }
+
+    .checkbox-wrapper input:checked + .checkmark svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* 任务内容 */
+    .task-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-text {
+      font-size: 0.92rem;
+      color: var(--text-primary);
+      line-height: 1.4;
+      transition: all 0.3s ease;
+      word-break: break-word;
+    }
+
+    .task-time {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* 优先级标签 */
+    .priority-tag {
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .priority-tag.high {
+      background: rgba(229,115,115,0.12);
+      color: #e57373;
+    }
+
+    .priority-tag.medium {
+      background: rgba(242,201,76,0.2);
+      color: #c9a000;
+    }
+
+    .priority-tag.low {
+      background: rgba(106,176,113,0.15);
+      color: var(--success);
+    }
+
+    /* 删除按钮 */
+    .btn-delete {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      opacity: 0;
+      flex-shrink: 0;
+    }
+
+    .task-item:hover .btn-delete {
+      opacity: 1;
+    }
+
+    .btn-delete:hover {
+      background: rgba(229,115,115,0.12);
+      color: #e57373;
+    }
+
+    .btn-delete svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* ============================================================
+       空状态
+    ============================================================ */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .empty-state.show {
+      display: flex;
+      animation: fadeInUp 0.4s ease-out;
+    }
+
+    .empty-state .empty-icon {
+      font-size: 3rem;
+      line-height: 1;
+    }
+
+    .empty-state .empty-title {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .empty-state .empty-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      max-width: 260px;
+      line-height: 1.5;
+    }
+
+    /* ============================================================
+       进度条
+    ============================================================ */
+    .progress-section {
+      background: var(--card-bg);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .progress-section.show {
+      display: block;
+      animation: fadeInUp 0.4s ease-out;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .progress-label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .progress-percent {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--success);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--success), #8fd18a);
+      border-radius: var(--radius-full);
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      width: 0%;
+    }
+
+    /* ============================================================
+       过滤标签
+    ============================================================ */
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--card-bg);
+      padding: 6px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+    }
+
+    .filter-tab {
+      flex: 1;
+      padding: 8px 4px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-family: 'Noto Sans SC', sans-serif;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+      font-weight: 400;
+    }
+
+    .filter-tab.active {
+      background: var(--primary);
+      color: white;
+      font-weight: 500;
+    }
+
+    .filter-tab:hover:not(.active) {
+      background: var(--bg);
+    }
+
+    /* ============================================================
+       完成全部提示
+    ============================================================ */
+    .celebration {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--success-light), #d4edda);
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(106,176,113,0.3);
+      font-size: 0.85rem;
+      color: #4a8c55;
+      font-weight: 500;
+    }
+
+    .celebration.show {
+      display: flex;
+      animation: fadeInUp 0.4s ease-out;
+    }
+
+    .celebration .emoji {
+      font-size: 1.2rem;
+    }
+
+    /* ============================================================
+       底部
+    ============================================================ */
+    .footer {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-weight: 300;
+    }
+
+    /* ============================================================
+       响应式
+    ============================================================ */
+    @media (max-width: 480px) {
+      body {
+        padding: 24px 12px 40px;
+      }
+
+      .title {
+        font-size: 2.2rem;
+      }
+
+      .stats-bar {
+        gap: 8px;
+      }
+
+      .stat-card {
+        padding: 12px 8px;
+      }
+
+      .stat-card .stat-num {
+        font-size: 1.5rem;
+      }
+    }
+
+    /* ============================================================
+       滚动条
+    ============================================================ */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    /* ============================================================
+       Toast 通知
+    ============================================================ */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--text-primary);
+      color: white;
+      padding: 12px 24px;
+      border-radius: var(--radius-full);
+      font-size: 0.85rem;
+      font-family: 'Noto Sans SC', sans-serif;
+      box-shadow: var(--shadow-lg);
+      z-index: 1000;
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- 头部 -->
+  <header class="header">
+    <div class="header-top">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="app-icon">
+          <svg viewBox="0 0 24 24"><path d="M9 11L12 14L22 4M21 12V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H16"/></svg>
+        </div>
+        <div>
+          <h1 class="title">我的待办</h1>
+          <p class="subtitle">高效管理每一项任务</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-icon" id="btnClearDone" title="清除已完成" onclick="clearDone()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+          </svg>
+        </button>
+        <button class="btn-icon" id="btnClearAll" title="清空全部" onclick="clearAll()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="date-badge">
+      <span class="dot"></span>
+      <span id="currentDate"></span>
+    </div>
+  </header>
+
+  <!-- 统计卡片 -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-icon">📋</div>
+      <div class="stat-num" id="totalCount">0</div>
+      <div class="stat-label">总任务</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-num primary" id="pendingCount">0</div>
+      <div class="stat-label">待完成</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-num success" id="doneCount">0</div>
+      <div class="stat-label">已完成</div>
+    </div>
+  </div>
+
+  <!-- 输入区域 -->
+  <div class="input-section">
+    <div class="input-wrapper">
+      <input
+        type="text"
+        class="task-input"
+        id="taskInput"
+        placeholder="添加新任务，按回车确认..."
+        maxlength="200"
+        autocomplete="off"
+      >
+      <button class="btn-add" id="btnAdd" title="添加任务">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+    <div class="priority-row">
+      <span class="priority-label">优先级：</span>
+      <button class="priority-btn active-high" data-priority="high" onclick="setPriority('high', this)">高</button>
+      <button class="priority-btn" data-priority="medium" onclick="setPriority('medium', this)">中</button>
+      <button class="priority-btn" data-priority="low" onclick="setPriority('low', this)">低</button>
+    </div>
+  </div>
+
+  <!-- 过滤标签 -->
+  <div class="filter-tabs">
+    <button class="filter-tab active" data-filter="all" onclick="setFilter('all', this)">全部</button>
+    <button class="filter-tab" data-filter="pending" onclick="setFilter('pending', this)">待完成</button>
+    <button class="filter-tab" data-filter="done" onclick="setFilter('done', this)">已完成</button>
+  </div>
+
+  <!-- 进度条 -->
+  <div class="progress-section" id="progressSection">
+    <div class="progress-header">
+      <span class="progress-label">今日进度</span>
+      <span class="progress-percent" id="progressPercent">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- 庆祝提示 -->
+  <div class="celebration" id="celebration">
+    <span class="emoji">🎉</span>
+    <span>太棒了！所有任务都已完成！</span>
+  </div>
+
+  <!-- 任务列表 -->
+  <div class="task-list-section">
+    <div class="section-header">
+      <span class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+          <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+        </svg>
+        <span id="listTitle">任务列表</span>
+      </span>
+      <button class="btn-clear" id="btnClearDone2" onclick="clearDone()">清除已完成</button>
+    </div>
+
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">📝</div>
+      <div class="empty-title" id="emptyTitle">还没有任务</div>
+      <div class="empty-desc" id="emptyDesc">在上面的输入框中添加你的第一个待办事项吧！</div>
+    </div>
+
+    <div class="task-list" id="taskList"></div>
+  </div>
+
+  <!-- 底部 -->
+  <div class="footer">
+    Made with ❤️ · 数据仅保存在本地浏览器
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ============================================================
+  // 数据 & 状态
+  // ============================================================
+  let tasks = JSON.parse(localStorage.getItem('myTodos') || '[]');
+  let currentPriority = 'high';
+  let currentFilter = 'all';
+
+  // ============================================================
+  // 工具函数
+  // ============================================================
+  function save() {
+    localStorage.setItem('myTodos', JSON.stringify(tasks));
+  }
+
+  function generateId() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+  }
+
+  function formatTime(date) {
+    const now = new Date();
+    const d = new Date(date);
+    const diff = now - d;
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    if (minutes < 1) return '刚刚';
+    if (minutes < 60) return `${minutes}分钟前`;
+    if (hours < 24) return `${hours}小时前`;
+    return `${d.getMonth()+1}/${d.getDate()}`;
+  }
+
+  function formatDate() {
+    const now = new Date();
+    const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    return `${months[now.getMonth()]}${now.getDate()}日 · ${weekdays[now.getDay()]}`;
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  // ============================================================
+  // 渲染
+  // ============================================================
+  function render() {
+    const list = document.getElementById('taskList');
+    const empty = document.getElementById('emptyState');
+
+    // 过滤
+    let filtered = tasks;
+    if (currentFilter === 'pending') filtered = tasks.filter(t => !t.done);
+    else if (currentFilter === 'done') filtered = filtered = tasks.filter(t => t.done);
+
+    // 空状态
+    if (tasks.length === 0) {
+      empty.classList.add('show');
+      list.innerHTML = '';
+      emptyTitle.textContent = '还没有任务';
+      emptyDesc.textContent = '在上面的输入框中添加你的第一个待办事项吧！';
+    } else if (filtered.length === 0) {
+      empty.classList.add('show');
+      list.innerHTML = '';
+      if (currentFilter === 'pending') {
+        emptyTitle.textContent = '太棒了！';
+        emptyDesc.textContent = '所有任务都已完成 🎉';
+      } else if (currentFilter === 'done') {
+        emptyTitle.textContent = '还没有已完成的任务';
+        emptyDesc.textContent = '完成任务后会在此处显示';
+      }
+    } else {
+      empty.classList.remove('show');
+      list.innerHTML = filtered.map(task => `
+        <div class="task-item ${task.done ? 'completed' : ''} priority-${task.priority}" data-id="${task.id}">
+          <div class="checkbox-wrapper">
+            <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask('${task.id}')">
+            <div class="checkmark">
+              <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+          <div class="task-content">
+            <div class="task-text">${escapeHtml(task.text)}</div>
+            <div class="task-time">${formatTime(task.createdAt)}</div>
+          </div>
+          ${task.priority !== 'high' ? `<span class="priority-tag ${task.priority}">${task.priority === 'medium' ? '中' : '低'}</span>` : ''}
+          <button class="btn-delete" onclick="deleteTask('${task.id}')" title="删除">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+            </svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    updateStats();
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function updateStats() {
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    const pending = total - done;
+
+    document.getElementById('totalCount').textContent = total;
+    document.getElementById('pendingCount').textContent = pending;
+    document.getElementById('doneCount').textContent = done;
+
+    // 进度条
+    const progressSection = document.getElementById('progressSection');
+    const progressFill = document.getElementById('progressFill');
+    const progressPercent = document.getElementById('progressPercent');
+    const celebration = document.getElementById('celebration');
+
+    if (total > 0) {
+      progressSection.classList.add('show');
+      const pct = Math.round((done / total) * 100);
+      progressFill.style.width = pct + '%';
+      progressPercent.textContent = pct + '%';
+      if (pct === 100) {
+        celebration.classList.add('show');
+        progressPercent.textContent = '100% · 完成！';
+      } else {
+        celebration.classList.remove('show');
+      }
+    } else {
+      progressSection.classList.remove('show');
+      celebration.classList.remove('show');
+    }
+
+    // 列表标题
+    const titles = { all: '任务列表', pending: '待完成', done: '已完成' };
+    document.getElementById('listTitle').textContent = titles[currentFilter];
+  }
+
+  // ============================================================
+  // 操作
+  // ============================================================
+  function addTask() {
+    const input = document.getElementById('taskInput');
+    const text = input.value.trim();
+
+    if (!text) {
+      input.classList.add('shake');
+      setTimeout(() => input.classList.remove('shake'), 400);
+      return;
+    }
+
+    tasks.unshift({
+      id: generateId(),
+      text,
+      done: false,
+      priority: currentPriority,
+      createdAt: new Date().toISOString()
+    });
+
+    input.value = '';
+    save();
+    render();
+    showToast('任务已添加 ✓');
+  }
+
+  function toggleTask(id) {
+    const task = tasks.find(t => t.id === id);
+    if (task) {
+      task.done = !task.done;
+      save();
+      setTimeout(render, 300);
+    }
+  }
+
+  function deleteTask(id) {
+    const el = document.querySelector(`.task-item[data-id="${id}"]`);
+    if (el) {
+      el.classList.add('removing');
+      setTimeout(() => {
+        tasks = tasks.filter(t => t.id !== id);
+        save();
+        render();
+        showToast('任务已删除');
+      }, 300);
+    }
+  }
+
+  function clearDone() {
+    const doneCount = tasks.filter(t => t.done).length;
+    if (doneCount === 0) {
+      showToast('没有已完成任务');
+      return;
+    }
+    tasks = tasks.filter(t => !t.done);
+    save();
+    render();
+    showToast(`已清除 ${doneCount} 项已完成任务`);
+  }
+
+  function clearAll() {
+    if (tasks.length === 0) {
+      showToast('列表已经是空的');
+      return;
+    }
+    if (confirm(`确定要清空全部 ${tasks.length} 个任务吗？`)) {
+      tasks = [];
+      save();
+      render();
+      showToast('已清空全部任务');
+    }
+  }
+
+  // ============================================================
+  // 优先级 & 过滤
+  // ============================================================
+  function setPriority(priority, btn) {
+    currentPriority = priority;
+    document.querySelectorAll('.priority-btn').forEach(b => {
+      b.classList.remove('active-high', 'active-medium', 'active-low');
+    });
+    btn.classList.add(`active-${priority}`);
+  }
+
+  function setFilter(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  // ============================================================
+  // 事件绑定
+  // ============================================================
+  document.getElementById('taskInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') addTask();
+  });
+
+  document.getElementById('btnAdd').addEventListener('click', addTask);
+
+  // ============================================================
+  // 初始化
+  // ============================================================
+  document.getElementById('currentDate').textContent = formatDate();
+  render();
+</script>
+
+</body>
+</html>
